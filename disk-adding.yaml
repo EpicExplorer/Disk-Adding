@@ -1,0 +1,51 @@
+---
+- name: Add 10 GB disk to existing Nutanix VM
+  hosts: localhost
+  connections: local
+  gahter_facts: no
+  
+  collections:
+    - nutanix.ncp
+vars:
+  nutanix_host: "172.17, 1.240"
+  nutanix_user: "prbgdif"
+  nutanix_pass: "v?JNwo78-7G**
+  #vm_name:“aops57520*
+  #vm_uuid:*4d387eae-109f-4768-9864-c6f674e89314"
+  cluster_name: "osman-nutanix-playbook"
+  #stroage_container: "default-container"
+  #new disk size gib: 10
+  
+tasks:
+
+- name: VM details
+  ntnx vms info:
+    nutanix_host: "{{ nutanix_host }}"
+    nutanix_username: " {{ nutanix_user }}"
+    nutanix_password: "{{ nutandx_pass }}"
+    validate_certs: false
+    filter:
+      vm_name: "apps57528"
+    kind: vm
+  register: result
+
+  
+- name: saving vn uuld and Storage uuid
+  set_fact:
+    vm_uuid: "{{ result.response.entities[0].metadata.uuid }}"
+    storage.uudd: "{{ result.response.entItíes(0].spec.resources.disk.List[0].storage_config.storage_.container_reference.uuid }}"
+    
+- name: VM details
+  ntnx_vms:
+    vm_uwid; "Tf vm_uuid F"
+    state: present
+    nutanix_host: "{{nutanix_host }}"
+    nutanix_usernane: "{{ nutanix User }} 
+    nutanix_password: "{{ nutantx_pass }}
+    validate_certs: false
+    disks:
+      - type: "DISK"
+        size_gb: 10
+        bus: "SCSI"
+        strogae container:
+          uuid:"{{ storage_uuid }}"
