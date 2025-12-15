@@ -1,0 +1,79 @@
+---
+- name: Extend /opt filesystem only when requested
+  hosts: "{{ vm_name }}"
+  become: yes
+  gather_facts: yes
+
+  tasks:
+
+    - name: Ignore play if filesystem is not /opt
+      debug:
+        msg: "Filesystem {{ fs_name }} is ignored. This playbook only handles /opt."
+      when: fs_name != "/opt"
+
+    - name: End play if fs is not /opt
+      meta: end_play
+      when: fs_name != "/opt"
+
+    #################################################################
+    # From here on, fs_name is /opt
+    #################################################################
+
+    - name: Rescan SCSI bus to detect new disk
+      shell: |
+        for host in /sys/class/scsi_host/host*; do
+          echo "- - -" > $host/scan
+        done
+      changed_when: false
+
+    - name: Get list of disks
+      command: lsblk -dn -o NAME,TYPE
+      register: disks_before
+
+    - name: Find disks not used in LVM
+      shell: pvs --noheadings -o pv_name
+      register: existing_pvs
+      changed_when: false
+
+    - name: Identify new disk
+      set_fact:
+        new_disk: >-
+          {{
+            disks_before.stdout_lines
+            | map('split')
+            | selectattr('1', 'equalto', 'disk')
+            | map('first')
+            | reject('in', existing_pvs.stdout)
+            | map('regex_replace', '^', '/dev/')
+            | list
+            | first
+          }}
+
+    - name: Fail if no new disk found
+      fail:
+        msg: "No new disk detected for /opt expansion"
+      when: new_disk is not defined
+
+    - name: Get VG name for /opt
+      shell: |
+        findmnt -n -o SOURCE /opt | awk -F'/' '{print $4}'
+      register: vg_name
+      changed_when: false
+
+    - name: Get LV name for /opt
+      shell: |
+        findmnt -n -o SOURCE /opt | awk -F'/' '{print $5}'
+      register: lv_name
+      changed_when: false
+
+    - name: Create physical volume
+      command: pvcreate "{{ new_disk }}"
+
+    - name: Extend volume group
+      command: vgextend "{{ vg_name.stdout }}" "{{ new_disk }}"
+
+    - name: Extend logical volume to use all free space
+      command: lvextend -l +100%FREE /dev/{{ vg_name.stdout }}/{{ lv_name.stdout }}
+
+    - name: Grow filesystem (XFS)
+      command: xfs_growfs /opt
