@@ -10,9 +10,9 @@ vars:
   nutanix_host: "172.17, 1.240"
   nutanix_user: "prbgdif"
   nutanix_pass: "v?JNwo78-7G**
-  #vm_name:“aops57520*
+  #vm_name:“aops57526*
   #vm_uuid:*4d387eae-109f-4768-9864-c6f674e89314"
-  cluster_name: "osman-nutanix-playbook"
+  cluster_name: "sai-nutanix-playbook"
   #stroage_container: "default-container"
   #new disk size gib: 10
   
@@ -25,12 +25,12 @@ tasks:
     nutanix_password: "{{ nutandx_pass }}"
     validate_certs: false
     filter:
-      vm_name: "apps57528"
+      vm_name: "apps57526"
     kind: vm
   register: result
 
   
-- name: saving vn uuld and Storage uuid
+- name: saving vm uuid and Storage uuid
   set_fact:
     vm_uuid: "{{ result.response.entities[0].metadata.uuid }}"
     storage.uudd: "{{ result.response.entItíes(0].spec.resources.disk.List[0].storage_config.storage_.container_reference.uuid }}"
